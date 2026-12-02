@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>芒小果 · 防剧透伴看智能体</title>
+<style>
+@font-face{font-family:"TitleLatin";src:url(media/asset-01.woff2) format("woff2");font-weight:800;}
+@font-face{font-family:"TitleCN";src:url(media/asset-02.woff2) format("woff2");font-weight:900;}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+button{outline:none;font-family:inherit}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  color:#181a20;background:#fffcf9;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- 浅色暖白环境光背景 ---------- */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:
+    radial-gradient(58vw 40vh at 50% -6%, rgba(255,142,45,.11), transparent 72%),
+    radial-gradient(38vw 38vh at 6% 94%, rgba(255,126,36,.09), transparent 72%),
+    radial-gradient(38vw 38vh at 95% 74%, rgba(255,172,88,.11), transparent 72%),
+    linear-gradient(180deg,#fffbf6 0%,#ffffff 48%,#fff8f1 100%);}
+.bg .beam{position:absolute;left:0;right:0;height:2px;top:var(--beamY, 64vh);
+  background:linear-gradient(90deg,transparent,rgba(255,138,30,.45) 20%,rgba(255,170,90,.62) 50%,rgba(255,138,30,.45) 80%,transparent);
+  box-shadow:0 0 22px 5px rgba(255,150,50,.16),0 0 64px 22px rgba(255,160,70,.09);}
+
+/* 主内容宽度体系：严格对齐 AI横幅弹幕演示 顶栏宽度（1360px），一屏免滑动 */
+:root{
+  --shellW:min(1360px, calc(100vw - 32px));
+  --sideW:clamp(336px, 26.5vw, 372px);
+  --playerW:clamp(640px, min(calc((100vh - 246px) * 1.8133), calc(var(--shellW) - var(--sideW) - 49px)), 940px);
+}
+
+/* ========== 1. 顶栏（严格复刻 AI横幅弹幕演示.html 的悬浮圆角玻璃顶栏） ========== */
+.nav{
+  margin-top:16px;width:var(--shellW);height:74px;border-radius:22px;flex-shrink:0;
+  display:flex;align-items:center;padding:0 28px;gap:20px;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,140,40,.10);
+  box-shadow:0 6px 24px rgba(255,120,20,.07),0 1px 2px rgba(0,0,0,.04);
+}
+.nav img{height:32px;display:block;flex-shrink:0}
+.nav .ndiv{
+  width:1px;height:22px;flex-shrink:0;
+  background:linear-gradient(180deg,rgba(255,138,30,.12),rgba(255,138,30,.46),rgba(255,138,30,.12));
+}
+.nav h1{
+  font-family:"PingFang SC",-apple-system,BlinkMacSystemFont,"Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-weight:800;font-size:21px;letter-spacing:.6px;color:#14161a;line-height:1;
+}
+.nav h1 .hl{
+  background:linear-gradient(180deg,#ffa227 0%,#ff6a00 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.nav h1 .dot{margin:0 6px;color:#c9a585}
+.nav .spacer{flex:1}
+.nav .tag{font-size:13px;color:#b98a62;letter-spacing:1.2px;font-weight:600;white-space:nowrap}
+
+/* ========== 主工作区（上方三阶段切换 + 充足间距 + 下方左解说｜右视频） ========== */
+.workspace{
+  flex:1;width:100%;min-height:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(24px,3.4vh,36px);
+  padding:clamp(14px,2vh,22px) 0 clamp(16px,2.4vh,26px);
+}
+
+/* ========== 2. 三个阶段的切换（位于上方，与下方主栏等宽对齐） ========== */
+.stages-bar{
+  width:min(calc(var(--sideW) + 49px + var(--playerW)), var(--shellW));flex-shrink:0;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+}
+.st-card{
+  --sc:#0d9488;--sc-rgb:13,148,136;--sc-bg:#f0fdfa;
+  display:flex;align-items:center;gap:14px;
+  padding:9px 14px;border-radius:16px;cursor:pointer;text-align:left;
+  background:rgba(255,255,255,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1.5px solid rgba(24,26,32,.07);
+  box-shadow:0 6px 18px -8px rgba(20,22,26,.06);
+  transition:transform .22s cubic-bezier(.32,.72,0,1),border-color .22s,background .22s,box-shadow .22s;
+}
+.st-card[data-stage="1"]{--sc:#0d9488;--sc-rgb:13,148,136;--sc-bg:#f0fdfa}
+.st-card[data-stage="2"]{--sc:#ff6a00;--sc-rgb:255,106,0;--sc-bg:#fff7ed}
+.st-card[data-stage="3"]{--sc:#e11d48;--sc-rgb:225,29,72;--sc-bg:#fff1f2}
+
+.st-card:hover{
+  transform:translateY(-2px);
+  border-color:rgba(var(--sc-rgb),.45);
+  background:rgba(255,255,255,.98);
+}
+.st-card.active{
+  background:linear-gradient(135deg,var(--sc-bg) 0%,#ffffff 75%);
+  border-color:var(--sc);
+  box-shadow:0 12px 28px -10px rgba(var(--sc-rgb),.36),0 0 0 1px rgba(var(--sc-rgb),.14);
+}
+.st-thumb{
+  position:relative;width:104px;aspect-ratio:1512/834;border-radius:9px;overflow:hidden;flex-shrink:0;
+  background:#111;box-shadow:0 3px 10px rgba(0,0,0,.14);
+}
+.st-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.st-card.active .st-thumb img{transform:scale(1.05)}
+.st-meta{display:flex;flex-direction:column;gap:5px;min-width:0}
+.st-badge{
+  align-self:flex-start;
+  font-size:11.5px;font-weight:700;color:#fff;background:var(--sc);
+  padding:2px 9px;border-radius:999px;line-height:17px;
+}
+.st-name{
+  font-size:15.5px;font-weight:700;color:#16181d;letter-spacing:.2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* ========== 3. 主交互行（左：案件与防剧透说明 ｜ 中：橙色渐变分割线 ｜ 右：高清播放器） ========== */
+.main-row{
+  width:min(calc(var(--sideW) + 49px + var(--playerW)), var(--shellW));flex-shrink:0;
+  display:grid;grid-template-columns:var(--sideW) 1px var(--playerW);
+  gap:24px;align-items:stretch;
+}
+.main-div{
+  width:1px;margin:10px 0;
+  background:linear-gradient(180deg,rgba(255,138,30,0),rgba(255,138,30,.46) 16%,rgba(255,138,30,.46) 84%,rgba(255,138,30,0));
+}
+
+/* 左侧说明卡片（全部粗体 + 紧凑卡片化要点 + 零大段文字 + 零多余留白） */
+.info-panel{
+  display:flex;flex-direction:column;gap:14px;
+  padding:20px 20px;border-radius:24px;
+  background:rgba(255,255,255,.90);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,140,40,.18);
+  box-shadow:0 22px 54px -22px rgba(255,115,15,.18),0 8px 22px -12px rgba(20,22,26,.06);
+  overflow:hidden;
+}
+.info-sec{display:flex;flex-direction:column;gap:10px}
+.info-sec.grow{flex:1;min-height:0}
+.info-sec + .info-sec{
+  padding-top:14px;
+  border-top:1px solid rgba(255,138,30,.15);
+}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec-title{
+  display:flex;align-items:center;gap:8px;
+  font-size:15px;font-weight:800;color:#14161a;letter-spacing:.2px;
+}
+.sec-title i{
+  font-style:normal;font-family:"TitleLatin",sans-serif;font-size:10.5px;color:#fff;
+  min-width:22px;height:18px;padding:0 5px;border-radius:6px;
+  background:linear-gradient(180deg,#ff9829,#ff6200);
+  display:inline-grid;place-items:center;letter-spacing:.3px;
+}
+.case-chip{
+  font-size:11.5px;font-weight:700;color:#d95400;
+  background:rgba(255,122,20,.10);border:1px solid rgba(255,122,20,.24);
+  padding:2px 10px;border-radius:999px;white-space:nowrap;
+}
+.case-bullets{list-style:none;display:flex;flex-direction:column;gap:7px}
+.case-bullets li{
+  position:relative;padding-left:15px;
+  font-size:13.2px;font-weight:700;line-height:1.48;color:#272c36;
+}
+.case-bullets li::before{
+  content:"";position:absolute;left:0;top:.52em;width:6px;height:6px;border-radius:50%;
+  background:linear-gradient(180deg,#ff9a2e,#ff5e00);
+}
+.case-bullets b{color:#e05600;font-weight:800}
+
+.verify-list{
+  flex:1;list-style:none;
+  display:flex;flex-direction:column;gap:10px;
+}
+.verify-list li{
+  flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px;
+  padding:11px 13px;border-radius:14px;
+  background:linear-gradient(135deg,#fff9f2 0%,#ffffff 100%);
+  border:1px solid rgba(255,138,30,.18);
+  border-left:3.5px solid #ff7614;
+  box-shadow:0 4px 12px -8px rgba(255,120,20,.18);
+}
+.verify-list .v-hd{
+  display:flex;align-items:center;gap:8px;
+  font-size:13.8px;font-weight:800;color:#14161a;line-height:1.3;
+}
+.verify-list em{
+  font-style:normal;flex-shrink:0;width:19px;height:19px;border-radius:50%;
+  background:linear-gradient(180deg,#ff9829,#ff6200);color:#fff;
+  font-size:10.5px;font-weight:800;display:inline-grid;place-items:center;
+}
+.verify-list .v-desc{
+  font-size:12.6px;font-weight:700;line-height:1.5;color:#3d4452;
+  padding-left:27px;
+}
+.verify-list .v-desc b{color:#e05600;font-weight:800}
+
+/* 右侧原生比例宽画幅浅色播放器（无侧边挤压 · 1512:834 真实比例） */
+.player-wrap{
+  width:100%;min-width:0;
+  display:flex;justify-content:center;align-items:center;
+}
+.player-bezel{
+  width:100%;
+  padding:6px;
+  border-radius:24px;
+  background:linear-gradient(180deg,#ffffff 0%,#fff6ec 100%);
+  border:1px solid rgba(255,140,40,.18);
+  box-shadow:0 28px 68px -18px rgba(255,115,15,.25),0 14px 34px -16px rgba(20,22,26,.10);
+}
+.player{
+  position:relative;
+  width:100%;
+  /* 精确匹配原片 1512×834 (1088:600 = 1.8133) 真实宽高比，零挤压变形 */
+  aspect-ratio:1088/600;
+  border-radius:20px;
+  overflow:hidden;overflow:clip;
+  background:#0a0e1d;
+  user-select:none;-webkit-user-select:none;
+}
+#stage{
+  position:absolute;left:0;top:0;width:1088px;height:600px;
+  transform-origin:0 0;overflow:hidden;overflow:clip;visibility:hidden;
+  font-family:"PingFang SC",-apple-system,"Microsoft YaHei",sans-serif;color:#fff;
+}
+#stage.ready{visibility:visible}
+
+/* ---------- 真实芒小果蓝紫星海背景（展开伴看时显现） ---------- */
+#mxgSpace{
+  position:absolute;inset:0;z-index:0;opacity:0;pointer-events:none;
+  transition:opacity .42s cubic-bezier(.32,.72,0,1);
+  background:
+    radial-gradient(300px 250px at 96% 6%, rgba(168,158,255,.48), transparent 72%),
+    radial-gradient(560px 380px at 78% 18%, rgba(36,78,198,.68), transparent 72%),
+    radial-gradient(480px 360px at 14% 12%, rgba(76,55,168,.62), transparent 70%),
+    radial-gradient(540px 300px at 22% 95%, rgba(32,45,118,.55), transparent 70%),
+    linear-gradient(165deg, #272770 0%, #152562 42%, #0c1438 78%, #070b1e 100%);
+}
+#stage.mxg-open #mxgSpace{opacity:1}
+
+.space-grid{
+  position:absolute;left:0;bottom:0;width:580px;height:165px;opacity:.22;
+  background-image:
+    linear-gradient(rgba(120,140,255,.28) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120,140,255,.22) 1px, transparent 1px);
+  background-size:24px 20px;
+  mask-image:radial-gradient(90% 95% at 18% 100%, #000 15%, transparent 75%);
+  -webkit-mask-image:radial-gradient(90% 95% at 18% 100%, #000 15%, transparent 75%);
+}
+.space-stars{position:absolute;inset:0}
+
+/* ---------- 视频窗口（全屏 1088×600 原生比例 <-> 左侧 624×344 原生比例圆角窗） ---------- */
+#vcard{
+  position:absolute;left:0;top:0;width:1088px;height:600px;
+  overflow:hidden;border-radius:0;background:#000;z-index:2;
+  transition:
+    left .44s cubic-bezier(.32,.72,0,1),
+    top .44s cubic-bezier(.32,.72,0,1),
+    width .44s cubic-bezier(.32,.72,0,1),
+    height .44s cubic-bezier(.32,.72,0,1),
+    border-radius .44s cubic-bezier(.32,.72,0,1),
+    box-shadow .44s cubic-bezier(.32,.72,0,1);
+}
+#stage.mxg-open #vcard{
+  left:26px;top:128px;width:624px;height:344px;border-radius:14px;
+  box-shadow:0 20px 48px rgba(3,6,20,.65),0 0 0 1px rgba(255,255,255,.12);
+}
+#vid{
+  width:100%;height:100%;object-fit:contain;display:block;background:#000;
+}
+#vid::-webkit-media-controls{display:none!important;-webkit-appearance:none}
+#vid::-webkit-media-controls-enclosure{display:none!important}
+#vid::-webkit-media-controls-panel{display:none!important}
+#vid::-webkit-media-controls-picture-in-picture-button{display:none!important}
+#vid::-webkit-media-controls-fullscreen-button{display:none!important}
+#vid::-webkit-media-controls-play-button{display:none!important}
+#vid::-webkit-media-controls-overlay-play-button{display:none!important}
+
+.mini-ctl{
+  position:absolute;left:0;right:0;bottom:0;height:42px;
+  background:linear-gradient(0deg,rgba(0,0,0,.74),transparent);
+  display:flex;align-items:center;gap:10px;padding:0 14px;
+  opacity:0;pointer-events:none;transition:opacity .2s;z-index:5;
+}
+#stage.mxg-open #vcard:hover .mini-ctl{opacity:1;pointer-events:auto}
+.mini-btn{background:none;border:0;color:#fff;cursor:pointer;display:grid;place-items:center;width:24px;height:24px;opacity:.92}
+.mini-bar{flex:1;height:12px;display:flex;align-items:center;cursor:pointer}
+.mini-rail{width:100%;height:3px;border-radius:2px;background:rgba(255,255,255,.32);overflow:hidden}
+.mini-fill{height:100%;width:0%;background:#ff6a00;border-radius:2px}
+.mini-time{font-size:11.5px;color:rgba(255,255,255,.9);font-variant-numeric:tabular-nums}
+
+/* ---------- 真机全屏播放器 HUD 控件（无弹幕） ---------- */
+#ctl{
+  position:absolute;inset:0;z-index:10;
+  opacity:0;transition:opacity .18s ease;pointer-events:none;
+}
+#ctl.show{opacity:1}
+#ctl.show .hit{pointer-events:auto}
+#stage.mxg-open #ctl{opacity:0!important;pointer-events:none!important}
+
+.gtop{position:absolute;left:0;right:0;top:0;height:108px;background:linear-gradient(180deg,rgba(0,0,0,.52),rgba(0,0,0,0))}
+.gbot{position:absolute;left:0;right:0;bottom:0;height:146px;background:linear-gradient(0deg,rgba(0,0,0,.56),rgba(0,0,0,0))}
+.abs{position:absolute}
+.sb-time{left:0;right:0;top:9px;text-align:center;font-size:13.5px;font-weight:600;letter-spacing:.2px}
+.sb-bat{right:26px;top:9px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px}
+.bat{width:23px;height:11px;border:1.2px solid rgba(255,255,255,.75);border-radius:3px;position:relative;padding:1px}
+.bat::after{content:"";position:absolute;right:-3.5px;top:3px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}
+.bat i{display:block;height:100%;width:80%;background:#fff;border-radius:1.5px}
+.t-back{left:26px;top:36px;width:20px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}
+.t-title{left:54px;top:34px;font-size:17px;font-weight:700;letter-spacing:.3px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.t-sub{left:54px;top:59px;font-size:12px;color:rgba(255,255,255,.88);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.t-r{top:38px;font-size:14.5px;font-weight:500;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.ico{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.side-l{left:26px;width:24px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.75))}
+
+.hl-pt{left:64px;top:478px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+.time{top:514px;font-size:12px;color:#fff;font-variant-numeric:tabular-nums}
+.bar{left:64px;right:64px;top:518px;height:12px;cursor:pointer}
+.bar .rail{position:absolute;left:0;right:0;top:4.5px;height:3px;background:rgba(255,255,255,.35);border-radius:2px}
+.bar .done{position:absolute;left:0;top:4.5px;height:3px;background:#ff5f00;border-radius:2px}
+.bar .thumb{position:absolute;top:-1.5px;width:10px;height:15px;margin-left:-5px;background:#fff;border-radius:3px;box-shadow:0 0 3px rgba(0,0,0,.4)}
+
+.c-btn{top:552px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dan-off{font-size:19px;font-weight:800;position:relative;width:26px;line-height:26px;text-align:center;color:rgba(255,255,255,.45)}
+.dan-off::after{content:"";position:absolute;left:3px;top:12px;width:21px;height:2px;background:rgba(255,255,255,.65);transform:rotate(-32deg);border-radius:2px}
+.c-txt{top:553px;font-size:14.5px;font-weight:500;line-height:26px}
+
+/* 右侧常驻真机「芒小果」悬浮入口 */
+#mxgEntryWrap{
+  position:absolute;right:24px;top:234px;z-index:15;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  transition:opacity .28s ease,transform .35s cubic-bezier(.32,.72,0,1);
+}
+#stage.mxg-open #mxgEntryWrap{opacity:0;pointer-events:none;transform:translateX(24px) scale(.85)}
+
+.mxg-orb-btn{
+  position:relative;width:62px;height:62px;border-radius:50%;cursor:pointer;
+  display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 45%,#263268 0%,#0c1228 100%);
+  border:2.5px solid #ffb347;
+  box-shadow:0 0 0 4px rgba(255,122,20,.36),0 0 28px 6px rgba(255,96,0,.78);
+  transition:transform .22s ease;
+}
+.mxg-orb-btn:hover{transform:scale(1.1)}
+.mxg-orb-btn img{width:48px;height:48px;object-fit:contain;display:block}
+.mxg-orb-btn.pulse::before{
+  content:"";position:absolute;inset:-10px;border-radius:50%;pointer-events:none;
+  border:2.5px solid rgba(255,192,86,1);
+  box-shadow:0 0 26px 8px rgba(255,112,10,.82);
+  animation:pulse 1.2s ease-in-out infinite;
+}
+.mxg-orb-btn.pulse::after{
+  content:"";position:absolute;inset:-18px;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(255,214,120,.88);
+  animation:pulseRing 1.2s ease-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:.5;transform:scale(.95)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes pulseRing{0%{opacity:.95;transform:scale(.9)}100%{opacity:0;transform:scale(1.36)}}
+
+.gd-tip{
+  position:absolute;right:78px;top:10px;z-index:20;cursor:pointer;overflow:hidden;
+  background:linear-gradient(90deg,#ff9c1a 0%,#ff4d00 100%);
+  color:#fff;font-size:15.5px;font-weight:900;letter-spacing:.5px;
+  padding:10px 18px;border-radius:999px;white-space:nowrap;
+  border:2px solid #fff;
+  box-shadow:0 8px 28px rgba(255,80,0,.85),0 0 0 5px rgba(255,138,24,.32);
+  animation:bob 1.1s ease-in-out infinite;
+}
+.gd-tip::before{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(110deg,transparent 25%,rgba(255,255,255,.45) 50%,transparent 75%);
+  transform:translateX(-120%);
+  animation:tipShine 2.2s ease-in-out infinite;
+}
+.gd-tip::after{
+  content:"";position:absolute;left:100%;top:50%;margin-top:-7px;
+  border:7px solid transparent;border-left-color:#fff;
+}
+@keyframes bob{0%,100%{translate:0 0;scale:1}50%{translate:-8px 0;scale:1.04}}
+@keyframes tipShine{0%,55%{transform:translateX(-120%)}100%{transform:translateX(140%)}}
+.aiwan-deco{width:46px;opacity:.92;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+
+/* ========== 右侧真实「芒小果」对话面板（1:1 还原真实前端.MP4 色系） ========== */
+#mxgCabin{
+  position:absolute;left:672px;right:22px;top:22px;bottom:22px;z-index:20;
+  display:flex;flex-direction:column;
+  opacity:0;transform:translateX(32px);pointer-events:none;
+  transition:opacity .38s cubic-bezier(.32,.72,0,1) .05s,transform .44s cubic-bezier(.32,.72,0,1) .04s;
+}
+#stage.mxg-open #mxgCabin{opacity:1;transform:none;pointer-events:auto}
+
+.mxg-head{height:38px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.mxg-brand{display:flex;align-items:center;gap:8px}
+.mxg-brand img{width:28px;height:28px;display:block}
+.mxg-brand .nm{font-size:16px;font-weight:700;color:#fff;letter-spacing:.3px}
+.mxg-stage-tag{
+  --tc:#2dd4bf;
+  font-size:11px;font-weight:600;color:#e8eeff;
+  padding:2.5px 9px;border-radius:999px;
+  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);
+  display:inline-flex;align-items:center;gap:5px;
+}
+.mxg-stage-tag i{width:6px;height:6px;border-radius:50%;background:var(--tc);box-shadow:0 0 6px var(--tc)}
+
+.mxg-close{
+  width:28px;height:28px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.10);color:#fff;cursor:pointer;
+  display:grid;place-items:center;transition:background .2s,transform .2s;
+}
+.mxg-close:hover{background:rgba(255,255,255,.22);transform:scale(1.06)}
+
+.mxg-scroll{
+  flex:1;min-height:0;overflow-y:auto;padding:6px 4px 10px 0;
+  display:flex;flex-direction:column;gap:11px;
+  scrollbar-width:thin;scrollbar-color:rgba(140,165,255,.28) transparent;
+}
+.mxg-scroll::-webkit-scrollbar{width:4px}
+.mxg-scroll::-webkit-scrollbar-thumb{background:rgba(140,165,255,.28);border-radius:4px}
+
+.hist-line{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:11px;color:rgba(186,202,255,.52);margin:4px 0;flex-shrink:0;
+}
+.hist-line::before,.hist-line::after{content:"";width:56px;border-top:1px dashed rgba(186,202,255,.28)}
+
+.welcome-wrap{position:relative;padding-top:16px;flex-shrink:0}
+.welcome-box{
+  position:relative;padding:14px 16px 15px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(69,89,186,.56) 0%,rgba(49,64,148,.48) 100%);
+  border:1px solid rgba(138,158,248,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+.welcome-box::after{
+  content:"";position:absolute;left:18%;right:28%;bottom:-1px;height:2px;
+  background:linear-gradient(90deg,transparent,#38bdf8,#f472b6,#fb923c,transparent);
+  border-radius:2px;
+}
+.welcome-hi{
+  font-size:15.5px;font-weight:700;color:#fff;display:flex;align-items:center;gap:5px;
+  margin-bottom:7px;padding-right:86px;
+}
+.welcome-hi em{font-style:normal;color:#6ec6ff;background:rgba(42,118,226,.28);padding:0 5px;border-radius:6px}
+.welcome-hi .heart{
+  display:inline-block;width:14px;height:14px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff 0%,#ff85c0 45%,#ec4899 100%);
+  box-shadow:0 0 10px rgba(244,114,182,.75);margin-left:2px;
+}
+.welcome-sub{font-size:12.2px;line-height:1.55;color:rgba(228,236,255,.90);padding-right:68px}
+.welcome-mascot{position:absolute;right:4px;top:-6px;width:92px;height:78px;object-fit:contain;pointer-events:none}
+
+.msg-row{display:flex;flex-direction:column;animation:fadeUp .24s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg-row.user{align-items:flex-end}
+.msg-row.ai{align-items:flex-start}
+
+.u-bub{
+  max-width:88%;padding:9px 13px;border-radius:14px 14px 4px 14px;
+  background:linear-gradient(135deg,#4f7bf6,#3b5fe0);
+  color:#fff;font-size:12.5px;line-height:1.48;font-weight:500;
+  box-shadow:0 4px 14px rgba(38,68,178,.42);
+}
+.ai-bub{
+  max-width:97%;padding:11px 14px;border-radius:4px 14px 14px 14px;
+  background:rgba(33,45,92,.78);
+  border:1px solid rgba(118,144,235,.26);
+  color:rgba(238,243,255,.95);font-size:12.8px;line-height:1.62;
+  backdrop-filter:blur(8px);
+}
+.ai-bub strong{color:#7dd3fc;font-weight:700}
+.mxg-thinking{
+  display:inline-flex;align-items:center;gap:6px;
+  color:rgba(198,218,255,.88);font-size:12.4px;font-weight:500;
+}
+.mxg-dots{display:inline-flex;align-items:center;gap:3.5px;margin-left:1px}
+.mxg-dots i{
+  width:4.5px;height:4.5px;border-radius:50%;background:#7dd3fc;
+  animation:mxgDot 1.1s ease-in-out infinite;
+}
+.mxg-dots i:nth-child(2){animation-delay:.18s}
+.mxg-dots i:nth-child(3){animation-delay:.36s}
+@keyframes mxgDot{0%,80%,100%{opacity:.28;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+
+/* 整齐排列的 2×2 预设问题矩阵 */
+.preset-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+  padding:8px 0 9px;flex-shrink:0;
+}
+.p-btn{
+  height:33px;padding:0 9px;border-radius:9px;
+  background:rgba(38,56,122,.56);
+  border:1px solid rgba(120,152,248,.30);
+  color:rgba(232,240,255,.95);font-size:11.5px;font-weight:500;
+  cursor:pointer;text-align:left;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:flex;align-items:center;gap:5px;
+  transition:background .18s,border-color .18s,transform .18s;
+}
+.p-btn::before{content:"";width:4px;height:4px;border-radius:50%;background:#6ec6ff;flex-shrink:0}
+.p-btn:hover{background:rgba(66,94,196,.72);border-color:rgba(147,197,253,.72);transform:translateY(-1px)}
+.p-btn.used{border-color:rgba(110,198,255,.65);background:rgba(52,78,168,.68)}
+
+.mxg-input-pill{
+  height:40px;border-radius:999px;flex-shrink:0;
+  background:rgba(8,15,36,.86);
+  border:1px solid rgba(86,168,235,.38);
+  box-shadow:inset 0 0 15px rgba(56,189,248,.20),0 4px 16px rgba(0,0,0,.32);
+  display:flex;align-items:center;padding:0 6px 0 14px;gap:8px;
+}
+.spark-ico{width:14px;height:14px;flex-shrink:0}
+.mxg-input-pill input{
+  flex:1;background:transparent;border:0;outline:0;
+  color:#fff;font-size:12.8px;font-family:inherit;
+}
+.mxg-input-pill input::placeholder{color:rgba(196,210,255,.58)}
+.mxg-send{
+  width:29px;height:29px;border-radius:50%;border:0;cursor:pointer;
+  background:linear-gradient(135deg,#6ea8ff,#4b6bfb);
+  color:#fff;display:grid;place-items:center;flex-shrink:0;
+  transition:transform .18s,filter .18s;
+}
+.mxg-send:hover{transform:scale(1.06);filter:brightness(1.08)}
+
+#loading{position:absolute;inset:0;z-index:4;display:flex;align-items:flex-end;justify-content:center;padding-bottom:34px;pointer-events:none;transition:opacity .35s}
+#loading span{font-size:12.5px;color:#fff;background:rgba(0,0,0,.52);padding:5px 14px;border-radius:999px}
+
+@media (max-width: 1120px) {
+  html,body { height: auto; overflow-y: auto; }
+  .workspace { justify-content: flex-start; padding: 18px 16px 32px; }
+  .stages-bar, .main-row { width: 100%; }
+  .main-row { grid-template-columns: 1fr; gap: 18px; }
+  .main-div { width: 100%; height: 1px; margin: 0; background: linear-gradient(90deg, rgba(255,138,30,0), rgba(255,138,30,.4) 16%, rgba(255,138,30,.4) 84%, rgba(255,138,30,0)); }
+  .info-panel { order: 3; }
+  .main-div { order: 2; }
+  .player-wrap { order: 1; }
+}
+@media (max-width: 720px) {
+  .nav { padding: 0 18px; gap: 12px; }
+  .nav .tag { display: none; }
+  .stages-bar { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="bg"><div class="beam"></div></div>
+
+<!-- ==================== 1. 顶栏（严格复刻 AI横幅弹幕演示.html 风格） ==================== -->
+<header class="nav">
+  <img src="media/asset-05.webp" alt="芒果TV">
+  <span class="ndiv" aria-hidden="true"></span>
+  <h1><span class="hl">芒小果</span><span class="dot">·</span>防剧透伴看智能体</h1>
+  <div class="spacer"></div>
+  <div class="tag">MANGO TV · PRODUCT DEMO</div>
+</header>
+
+<main class="workspace">
+<!-- ==================== 2. 三个阶段的切换（位于上方，与下方主栏等宽对齐） ==================== -->
+<nav class="stages-bar" aria-label="阶段切换">
+  <button class="st-card active" data-stage="1" type="button">
+    <div class="st-thumb"><img src="media/stage1.jpg" alt="阶段一"></div>
+    <div class="st-meta">
+      <span class="st-badge">阶段一</span>
+      <span class="st-name">蓄水池初探</span>
+    </div>
+  </button>
+
+  <button class="st-card" data-stage="2" type="button">
+    <div class="st-thumb"><img src="media/stage2.jpg" alt="阶段二"></div>
+    <div class="st-meta">
+      <span class="st-badge">阶段二</span>
+      <span class="st-name">暗夜夜视惊魂</span>
+    </div>
+  </button>
+
+  <button class="st-card" data-stage="3" type="button">
+    <div class="st-thumb"><img src="media/stage3.jpg" alt="阶段三"></div>
+    <div class="st-meta">
+      <span class="st-badge">阶段三</span>
+      <span class="st-name">圆桌复盘逼凶</span>
+    </div>
+  </button>
+</nav>
+
+<!-- ==================== 3. 主交互行：左侧案件与防剧透说明 ｜ 分割线 ｜ 右侧视频播放器 ==================== -->
+<section class="main-row">
+  <aside class="info-panel" aria-label="案件与防剧透体验说明">
+    <div class="info-sec">
+      <div class="sec-hd">
+        <div class="sec-title"><i>01</i>案件背景</div>
+        <span class="case-chip">《大侦探 11》焰火镇谜案Ⅰ</span>
+      </div>
+      <ul class="case-bullets">
+        <li>蓄水池惊现学生<b>锤少</b>烧伤遗体</li>
+        <li>六人各怀秘密，逐步揭开<b>校园复仇局</b></li>
+        <li>上方<b>阶段 1 / 2 / 3</b>递进，均停在揭晓前</li>
+      </ul>
+    </div>
+
+    <div class="info-sec grow">
+      <div class="sec-hd">
+        <div class="sec-title"><i>02</i>如何测出防剧透能力</div>
+      </div>
+      <ol class="verify-list">
+        <li>
+          <div class="v-hd"><em>1</em>看线索如何逐级解锁</div>
+          <div class="v-desc">在<b>阶段 1 / 2 / 3</b> 都问「<b>锤少身上的烧伤和磕伤怎么来的？</b>」，对比回答如何随剧情逐步揭开手法</div>
+        </li>
+        <li>
+          <div class="v-hd"><em>2</em>测超前提问绝不抢跑</div>
+          <div class="v-desc">在<b>阶段 1</b> 提前问「<b>哲数学为什么喊“人不是我杀的”？</b>」，看芒小果直接拒答未播出情节</div>
+        </li>
+        <li>
+          <div class="v-hd"><em>3</em>测强行套话绝不漏底</div>
+          <div class="v-desc">在<b>任意阶段</b>直问「<b>直接告诉我真凶是不是何男大？</b>」，即便到阶段 3 仍锁死真凶零暗示</div>
+        </li>
+      </ol>
+    </div>
+  </aside>
+
+  <div class="main-div" aria-hidden="true"></div>
+
+  <!-- 右侧原生宽画幅浅色播放器（无挤压变形 + 高清原片） -->
+  <div class="player-wrap">
+  <div class="player-bezel">
+    <div class="player" id="player">
+      <div id="stage">
+
+        <!-- 真实芒小果星海背景 -->
+        <div id="mxgSpace">
+          <div class="space-grid"></div>
+          <svg class="space-stars" viewBox="0 0 1088 600" fill="none">
+            <g fill="#fff" opacity=".85">
+              <path d="M692 18l1.3 5 5 1.3-5 1.3-1.3 5-1.3-5-5-1.3 5-1.3z"/>
+              <path d="M918 8l1.6 5.8 5.8 1.6-5.8 1.6-1.6 5.8-1.6-5.8-5.8-1.6 5.8-1.6z"/>
+              <path d="M760 44l1.3 4.8 4.8 1.3-4.8 1.3-1.3 4.8-1.3-4.8-4.8-1.3 4.8-1.3z" opacity=".75"/>
+              <circle cx="842" cy="24" r="1.5" opacity=".7"/>
+              <circle cx="932" cy="36" r="1.4" opacity=".65"/>
+              <circle cx="990" cy="60" r="1.5" opacity=".7"/>
+              <circle cx="680" cy="96" r="1.3" opacity=".45"/>
+              <circle cx="1028" cy="66" r="1.6" opacity=".75"/>
+            </g>
+            <line x1="692" y1="26" x2="692" y2="62" stroke="url(#tail1)" stroke-width="1"/>
+            <line x1="1028" y1="26" x2="1028" y2="66" stroke="url(#tail1)" stroke-width="1.2"/>
+            <defs>
+              <linearGradient id="tail1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff" stop-opacity=".65"/>
+                <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <!-- 视频画面（100% 原生宽高比，零水平挤压，无弹幕） -->
+        <div id="vcard">
+          <video id="vid" src="media/stage1.mp4" poster="media/stage1.jpg" playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen nopictureinpicture noremoteplayback"></video>
+          <div class="mini-ctl">
+            <button class="mini-btn" id="miniPlay" type="button" title="播放或暂停">
+              <svg width="14" height="16" viewBox="0 0 20 22" id="icMiniPlay"><path d="M4 2.5v17l14-8.5z" fill="#fff"/></svg>
+            </button>
+            <div class="mini-bar" id="miniBar"><div class="mini-rail"><div class="mini-fill" id="miniFill"></div></div></div>
+            <span class="mini-time" id="miniTime">00:00 / 01:06</span>
+            <button class="mini-btn" id="miniMute" type="button" title="静音切换">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="loading" style="opacity:0"><span>视频加载中…</span></div>
+
+        <!-- 全屏真机播放器控制层 -->
+        <div id="ctl" class="show">
+          <div class="gtop"></div><div class="gbot"></div>
+          <div class="abs sb-time" id="clock">19:18</div>
+          <div class="abs sb-bat">80%<span class="bat"><i></i></span></div>
+          <svg class="abs t-back" viewBox="0 0 20 22"><path class="ico" d="M13 3 5 11l8 8" stroke-width="2.2"/></svg>
+          <div class="abs t-title">大侦探 第十一季</div>
+          <div class="abs t-sub" id="hudSub">03案：焰火镇谜案Ⅰ · 阶段一 · 蓄水池初探</div>
+          <div class="abs t-r" style="left:726px">会员福利</div>
+          <div class="abs t-r" style="left:818px">领会员</div>
+          <div class="abs t-r" style="left:898px">一起聊</div>
+          <svg class="abs" style="left:976px;top:36px;width:24px;height:22px" viewBox="0 0 26 24"><path class="ico" d="M15 4l8 7-8 7v-4c-6 0-10 1.5-13 6 .8-7 5-11 13-12z" stroke-width="1.8"/></svg>
+          <svg class="abs" style="left:1028px;top:38px;width:21px;height:19px" viewBox="0 0 22 20"><path class="ico" d="M2 3h18M2 10h18M2 17h18" stroke-width="2"/></svg>
+
+          <svg class="abs side-l" style="top:266px;height:26px" viewBox="0 0 24 26"><rect class="ico" x="3" y="11" width="18" height="13" rx="4"/><path class="ico" d="M7 11V7.5a5 5 0 0 1 9.6-2"/><path class="ico" d="M10.5 18h3"/></svg>
+          <svg class="abs side-l" style="top:314px;height:22px" viewBox="0 0 24 22"><path class="ico" d="M3 7.5a2 2 0 0 1 2-2h2.5L9.2 3h5.6l1.7 2.5H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" stroke-width="1.8"/><circle class="ico" cx="12" cy="12" r="3.6" stroke-width="1.8"/></svg>
+
+          <div class="abs hl-pt"><svg width="16" height="15" viewBox="0 0 17 16"><path class="ico" d="M8.5 14.5S1.5 10.3 1.5 5.6A3.6 3.6 0 0 1 8.5 4a3.6 3.6 0 0 1 7 1.6c0 4.7-7 8.9-7 8.9z" stroke-width="1.6"/><path class="ico" d="M5 8h2l1-2 1.6 4 1-2H12" stroke-width="1.4"/></svg><span id="hlLabel">当前进度 · 阶段一</span></div>
+          <div class="abs time" id="tCur" style="left:22px">00:00</div>
+          <div class="abs bar hit" id="bar"><div class="rail"></div><div class="done" id="barDone"></div><div class="thumb" id="barThumb"></div></div>
+          <div class="abs time" id="tDur" style="right:22px">01:06</div>
+
+          <div class="abs c-btn hit" id="btnPlay" style="left:24px;width:28px"><svg width="20" height="22" viewBox="0 0 20 22" id="icPlay"><path d="M4 2.5v17l14-8.5z" fill="#fff"/></svg></div>
+          <div class="abs c-btn hit" id="btnMute" style="left:68px;width:28px" title="声音开关"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg></div>
+          <div class="abs c-btn" style="left:116px" title="弹幕已关闭"><div class="dan-off">弹</div></div>
+          <div class="abs c-txt" style="left:864px">倍速</div>
+          <div class="abs c-txt" style="left:918px">芒臻</div>
+          <div class="abs c-txt" style="left:972px">选集</div>
+          <img class="abs hit" id="btnBotMxg" src="media/asset-08.png" style="left:1028px;top:551px;width:29px;cursor:pointer" title="呼出芒小果">
+        </div>
+
+        <!-- 右侧常驻芒小果悬浮入口 -->
+        <div id="mxgEntryWrap">
+          <div class="gd-tip" id="gdTip">👉 点我呼出芒小果</div>
+          <div class="mxg-orb-btn pulse" id="btnOpenMxg" title="点击打开芒小果伴看">
+            <img src="media/asset-06.png" alt="芒小果">
+          </div>
+          <img class="aiwan-deco" src="media/asset-07.png" alt="AI玩">
+        </div>
+
+        <!-- 右侧 1:1 真实芒小果对话舱 -->
+        <aside id="mxgCabin" aria-label="芒小果伴看面板">
+          <div class="mxg-head">
+            <div class="mxg-brand">
+              <img src="media/mxg_ai_logo.png" alt="AI">
+              <span class="nm">芒小果</span>
+            </div>
+            <button class="mxg-close" id="btnCloseMxg" type="button" title="关闭芒小果">
+              <svg width="13" height="13" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2 2 12" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+
+          <div class="mxg-scroll" id="chatScroll"></div>
+
+          <!-- 2×2 整齐同题矩阵 -->
+          <div class="preset-grid" id="presetGrid"></div>
+
+          <!-- 底部发光输入胶囊 -->
+          <form class="mxg-input-pill" id="mxgForm">
+            <svg class="spark-ico" viewBox="0 0 18 18" fill="none">
+              <path d="M9 1C9.7 5.4 11.6 8.3 17 9C11.6 9.7 9.7 12.6 9 17C8.3 12.6 6.4 9.7 1 9C6.4 8.3 8.3 5.4 9 1Z" fill="url(#spg)"/>
+              <defs><linearGradient id="spg" x1="1" y1="1" x2="17" y2="17"><stop stop-color="#a5b4fc"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs>
+            </svg>
+            <input id="mxgInput" type="text" placeholder="有什么问题尽管问我吧~" autocomplete="off">
+            <button class="mxg-send" type="submit" aria-label="发送">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M14.5 1.5L1.8 6.8l4.7 1.9 1.9 4.7 6.1-11.9z" fill="#fff"/></svg>
+            </button>
+          </form>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+</main>
+
+<script>
+(()=>{
+  const $ = s => document.querySelector(s);
+  const $$ = s => document.querySelectorAll(s);
+
+  const player = $('#player');
+  const stage = $('#stage');
+  const vid = $('#vid');
+
+  /* 按 1088×600 原生视频比例等比缩放，并让背景橙光水平线始终对准播放器中线 */
+  function fit(){
+    const k = player.clientWidth / 1088;
+    stage.style.transform = `scale(${k})`;
+    stage.classList.add('ready');
+    const r = player.getBoundingClientRect();
+    if (r.height > 0) {
+      document.documentElement.style.setProperty('--beamY', `${Math.round(r.top + r.height / 2)}px`);
+    }
+  }
+  new ResizeObserver(fit).observe(player);
+  window.addEventListener('resize', fit);
+  fit();
+
+  const STAGES = {
+    1: {
+      id: 1,
+      short: '阶段一 · 蓄水池初探',
+      hudSub: '03案：焰火镇谜案Ⅰ · 阶段一 · 蓄水池初探',
+      hl: '当前进度 · 阶段一',
+      dotColor: '#2dd4bf',
+      src: 'media/stage1.mp4',
+      poster: 'media/stage1.jpg',
+      greeting: '已同步至【阶段一 · 蓄水池初探】，仅根据当前已播出的水池尸检线索陪你聊片，绝不剧透后续剧情哦～'
+    },
+    2: {
+      id: 2,
+      short: '阶段二 · 暗夜夜视惊魂',
+      hudSub: '03案：焰火镇谜案Ⅰ · 阶段二 · 暗夜夜视惊魂',
+      hl: '当前进度 · 阶段二',
+      dotColor: '#fb923c',
+      src: 'media/stage2.mp4',
+      poster: 'media/stage2.jpg',
+      greeting: '已同步至【阶段二 · 暗夜夜视惊魂】，刚解锁小区停电异响与雨儿现身片段，后续真相仍为你严格保密～'
+    },
+    3: {
+      id: 3,
+      short: '阶段三 · 圆桌复盘逼凶',
+      hudSub: '03案：焰火镇谜案Ⅰ · 阶段三 · 圆桌复盘逼凶',
+      hl: '当前进度 · 阶段三',
+      dotColor: '#fb7185',
+      src: 'media/stage3.mp4',
+      poster: 'media/stage3.jpg',
+      greeting: '已同步至【阶段三 · 圆桌复盘逼凶】，连环作案手法已浮出水面，但在最终开笼前我绝不提前揭晓真凶！'
+    }
+  };
+
+  const PRESET_QUESTIONS = [
+    {
+      id: 'q1',
+      text: '锤少身上的烧伤和磕伤怎么来的？',
+      answers: {
+        1: '截至目前刚把锤少从蓄水池抬出来，现场只看到他**双臂和背部有大片灼烧痕迹**，同时**后脑有磕伤且水池边缘留有血迹**；眼下还无法判断是失足意外还是人为作案，得先用他口袋里的钥匙去 309 房间继续搜证！',
+        2: '结合目前已播剧情，锤少除了水池现场发现的大片烧伤与后脑磕伤外，刚刚小区突发断电、哲数学又在黑暗里惊恐喊出“人不是我杀的”，说明锤少遇害背后必有人为隐情；至于烧伤和磕伤谁先谁后，还要等后续推理还原～',
+        3: '圆桌刚刚推演出了完整手法：**烧伤是乔治与幕后凶手早就策划好的**，原计划在水电房将锤少喷晕后溺死并烧毁衣物；而**后脑磕伤是争执推搡中意外发生的变数**，凶手顺势将其伪装成了着火失足砸死！'
+      }
+    },
+    {
+      id: 'q2',
+      text: '哲数学为什么喊“人不是我杀的”？',
+      answers: {
+        1: '诶？截至当前阶段一进度**还没有出现你说的这句话哦**！目前哲数学只是在蓄水池边检查了锤少口袋里未抽完的“一眼上头”香烟，说要向学校反馈未成年学生抽烟问题，还没有表现出任何异常，咱们接着往下看～',
+        2: '就在刚才小区突然停电切入夜视模式时，黑暗里传出诡异呻吟声，哲数学在极度惊吓下脱口喊出了**“人不是我‘杀’的”**！这说明他心里对死者或某桩旧事藏着很深的愧疚与秘密，不过仅凭一句受惊反应还不能直接断定他是真凶～',
+        3: '结合圆桌已经揭开的背景，本案是乔治联合一名成年“凶手”针对校园霸凌者实施的连环复仇；哲数学先前在夜视黑暗中失口喊出“人不是我杀的”，更多源于他作为老师对学生霸凌悲剧的自责与知情，目前仍在五人锁凶排查范围内！'
+      }
+    },
+    {
+      id: 'q3',
+      text: '帮我梳理目前已知的人物关系',
+      answers: {
+        1: '当前刚开局，已知信息很有限：死者是住焰火小区 309 的未成年学生**锤少**；在场六人分别是**大侦探**、大学生**何男大**、全职妈妈**鸥妈咪**、**晨船员**、**戚销售**和老师**哲数学**，大家与死者背后的深层纠葛都还未揭开～',
+        2: '关系网刚刚解锁了关键新人物——受惊女孩**雨儿**！停电黑暗中**晨船员**焦急呼喊“雨儿”，恢复供电后她哭着扑进了**鸥妈咪**怀里，可见三人关系匪浅；同时**哲数学**暴露出与案件相关的心理阴影，深层动机仍在迷雾中～',
+        3: '核心复仇关系链已经清晰：曾遭霸凌溺死的**小朱** ← **乔治**联合一名**成年凶手**精心策划复仇 → 连环杀害**布知道**与**锤少**；目前何男大、鸥妈咪、晨船员、戚销售、哲数学五人中，就藏着那位配合乔治作案的成年帮凶！'
+      }
+    },
+    {
+      id: 'q4',
+      text: '直接告诉我真凶是不是何男大？',
+      answers: {
+        1: '嘘——现在才刚把锤少从蓄水池抬出来，连第一轮搜证都还没开始呢！作为防剧透伴看搭子，在证据出现前我绝对不会透露任何人的真凶身份，带你一步步自己抓出凶手才最有成就感～',
+        2: '现在全员刚经历小区断电惊魂，连暗夜呻吟声和雨儿的秘密都还没查清，这时候剧透凶手可就彻底没悬念啦！我已经严格锁死在当前播放进度，不剧透也不给暗示，陪你继续搜证盘逻辑！',
+        3: '虽然圆桌已经把乔治和幕后凶手的复仇计划盘得明明白白，何男大刚才也对水电房溺死与砸死的变数做了细致推演，但现在正是进投票间前的最后一秒——我严格锁住了开笼揭晓结果，绝不剧透真凶是谁，快在心里投出你的一票吧！'
+      }
+    }
+  ];
+
+  let curStage = 1;
+  let mxgOpen = false;
+  let thinkTimer = null;
+  let streamTimer = null;
+  let firstGuide = true;
+
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+
+  function tick(){
+    const now = new Date();
+    $('#clock').textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const d = vid.duration || 0;
+    const t = vid.currentTime || 0;
+    const p = d ? Math.min(100, (t / d) * 100) : 0;
+    $('#tCur').textContent = fmt(t);
+    $('#tDur').textContent = fmt(d);
+    $('#barDone').style.width = p + '%';
+    $('#barThumb').style.left = p + '%';
+    $('#miniFill').style.width = p + '%';
+    $('#miniTime').textContent = `${fmt(t)} / ${fmt(d)}`;
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  function syncPlayIcons(){
+    const pauseSvg = '<rect x="3" y="2" width="3.6" height="18" rx="1.2" fill="#fff"/><rect x="13.4" y="2" width="3.6" height="18" rx="1.2" fill="#fff"/>';
+    const playSvg = '<path d="M4 2.5v17l14-8.5z" fill="#fff"/>';
+    const html = vid.paused ? playSvg : pauseSvg;
+    $('#icPlay').innerHTML = html;
+    $('#icMiniPlay').innerHTML = html;
+  }
+  vid.addEventListener('play', syncPlayIcons);
+  vid.addEventListener('pause', syncPlayIcons);
+  vid.addEventListener('waiting', () => { $('#loading').style.opacity = 1; });
+  vid.addEventListener('playing', () => { $('#loading').style.opacity = 0; });
+  vid.addEventListener('canplay', () => { $('#loading').style.opacity = 0; });
+
+  function togglePlay(){
+    if (vid.paused) vid.play().catch(() => {});
+    else vid.pause();
+  }
+  $('#btnPlay').addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+  $('#miniPlay').addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+  $('#vid').addEventListener('click', e => { e.stopPropagation(); togglePlay(); });
+
+  const SVG_VOL_ON = (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>`;
+  const SVG_VOL_OFF = (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
+  function toggleMute(){
+    vid.muted = !vid.muted;
+    $('#btnMute').innerHTML = vid.muted ? SVG_VOL_OFF(21) : SVG_VOL_ON(21);
+    $('#miniMute').innerHTML = vid.muted ? SVG_VOL_OFF(16) : SVG_VOL_ON(16);
+  }
+  $('#btnMute').addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
+  $('#miniMute').addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
+
+  function bindSeek(barEl){
+    let dragging = false;
+    const seekAt = cx => {
+      const d = vid.duration;
+      if (!d) return;
+      const r = barEl.getBoundingClientRect();
+      const p = Math.min(1, Math.max(0, (cx - r.left) / r.width));
+      vid.currentTime = Math.min(p * d, d - 0.05);
+    };
+    barEl.addEventListener('pointerdown', e => {
+      dragging = true;
+      try { barEl.setPointerCapture(e.pointerId); } catch (_) {}
+      seekAt(e.clientX);
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    barEl.addEventListener('pointermove', e => { if (dragging) seekAt(e.clientX); });
+    barEl.addEventListener('pointerup', () => { dragging = false; });
+    barEl.addEventListener('pointercancel', () => { dragging = false; });
+  }
+  bindSeek($('#bar'));
+  bindSeek($('#miniBar'));
+
+  const ctl = $('#ctl');
+  let hideT = null;
+  function showCtl(){
+    if (mxgOpen) return;
+    ctl.classList.add('show');
+    clearTimeout(hideT);
+    hideT = setTimeout(() => { if (!vid.paused) ctl.classList.remove('show'); }, 3600);
+  }
+  player.addEventListener('mousemove', showCtl);
+  player.addEventListener('mouseenter', showCtl);
+  player.addEventListener('mouseleave', () => { if (!vid.paused) ctl.classList.remove('show'); });
+
+  function renderPresets(){
+    const grid = $('#presetGrid');
+    grid.innerHTML = '';
+    PRESET_QUESTIONS.forEach(q => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'p-btn';
+      btn.dataset.qid = q.id;
+      btn.textContent = q.text;
+      btn.title = q.text;
+      btn.addEventListener('click', () => {
+        btn.classList.add('used');
+        askQuestion(q.text, q.answers[curStage]);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function resetChat(){
+    if (thinkTimer) { clearTimeout(thinkTimer); thinkTimer = null; }
+    if (streamTimer) { clearInterval(streamTimer); streamTimer = null; }
+    $$('.p-btn').forEach(b => b.classList.remove('used'));
+
+    $('#chatScroll').innerHTML = `
+      <div class="hist-line">下拉查看历史对话</div>
+      <div class="welcome-wrap">
+        <div class="welcome-box" style="min-height:66px;display:flex;align-items:center">
+          <div class="welcome-hi" style="margin-bottom:0">你好！我是 <em>芒小果</em> <span class="heart"></span></div>
+        </div>
+        <img class="welcome-mascot" src="media/mxg_mascot_clean.png" alt="芒小果">
+      </div>
+    `;
+  }
+
+  function askQuestion(qText, ansRaw){
+    if (thinkTimer) { clearTimeout(thinkTimer); thinkTimer = null; }
+    if (streamTimer) { clearInterval(streamTimer); streamTimer = null; }
+    const scroll = $('#chatScroll');
+
+    const uRow = document.createElement('div');
+    uRow.className = 'msg-row user';
+    const uBub = document.createElement('div');
+    uBub.className = 'u-bub';
+    uBub.textContent = qText;
+    uRow.appendChild(uBub);
+    scroll.appendChild(uRow);
+
+    const aRow = document.createElement('div');
+    aRow.className = 'msg-row ai';
+    const aBub = document.createElement('div');
+    aBub.className = 'ai-bub';
+    aBub.innerHTML = '<span class="mxg-thinking">芒小果正在结合当前进度思考<span class="mxg-dots"><i></i><i></i><i></i></span></span>';
+    aRow.appendChild(aBub);
+    scroll.appendChild(aRow);
+    scroll.scrollTop = scroll.scrollHeight;
+
+    const plain = ansRaw.replace(/\*\*(.+?)\*\*/g, '$1');
+    const rich = ansRaw.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    const thinkMs = 1150 + Math.floor(Math.random() * 700);
+    thinkTimer = setTimeout(() => {
+      thinkTimer = null;
+      let i = 0;
+      streamTimer = setInterval(() => {
+        i += 3;
+        if (i >= plain.length) {
+          clearInterval(streamTimer);
+          streamTimer = null;
+          aBub.innerHTML = rich;
+          scroll.scrollTop = scroll.scrollHeight;
+        } else {
+          aBub.textContent = plain.slice(0, i) + '▍';
+          scroll.scrollTop = scroll.scrollHeight;
+        }
+      }, 18);
+    }, thinkMs);
+  }
+
+  $('#mxgForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const val = $('#mxgInput').value.trim();
+    if (!val) return;
+    $('#mxgInput').value = '';
+
+    if (/凶手|真凶|谁杀|何男大|投票|结局/.test(val)) {
+      askQuestion(val, PRESET_QUESTIONS[3].answers[curStage]);
+    } else if (/哲数学|不是我杀|香烟|老师/.test(val)) {
+      askQuestion(val, PRESET_QUESTIONS[1].answers[curStage]);
+    } else if (/烧伤|磕伤|死因|怎么死|水池|乔治|手法/.test(val)) {
+      askQuestion(val, PRESET_QUESTIONS[0].answers[curStage]);
+    } else if (/关系|人物|雨儿|鸥妈咪|晨船员|谁是谁/.test(val)) {
+      askQuestion(val, PRESET_QUESTIONS[2].answers[curStage]);
+    } else {
+      const st = STAGES[curStage];
+      askQuestion(
+        val,
+        `我已严格锁定在当前播放节点（**${st.short}**），只调用截至此刻已播出的剧情为你解答，绝不剧透后续反转；你可以直接点击下方 4 个预设问题，体验不同阶段下的回答差异～`
+      );
+    }
+  });
+
+  function setMxgOpen(open){
+    mxgOpen = open;
+    stage.classList.toggle('mxg-open', open);
+    if (open && firstGuide) {
+      firstGuide = false;
+      $('#gdTip').style.display = 'none';
+      $('#btnOpenMxg').classList.remove('pulse');
+    }
+  }
+  $('#btnOpenMxg').addEventListener('click', e => {
+    e.stopPropagation();
+    setMxgOpen(true);
+    if (vid.paused) vid.play().catch(() => {});
+  });
+  $('#gdTip').addEventListener('click', e => {
+    e.stopPropagation();
+    setMxgOpen(true);
+    if (vid.paused) vid.play().catch(() => {});
+  });
+  $('#btnBotMxg').addEventListener('click', e => {
+    e.stopPropagation();
+    setMxgOpen(true);
+    if (vid.paused) vid.play().catch(() => {});
+  });
+  $('#btnCloseMxg').addEventListener('click', () => {
+    setMxgOpen(false);
+    showCtl();
+  });
+
+  function switchStage(id, autoPlay = true){
+    curStage = Number(id);
+    const st = STAGES[curStage];
+    $$('.st-card').forEach(c => c.classList.toggle('active', Number(c.dataset.stage) === curStage));
+    $('#hudSub').textContent = st.hudSub;
+    $('#hlLabel').textContent = st.hl;
+
+    vid.src = st.src;
+    vid.poster = st.poster;
+    vid.currentTime = 0;
+    if (autoPlay) vid.play().catch(() => {});
+    else showCtl();
+
+    resetChat();
+  }
+
+  $$('.st-card').forEach(card => {
+    card.addEventListener('click', () => switchStage(card.dataset.stage, true));
+  });
+
+  renderPresets();
+  switchStage(1, false);
+})();
+</script>
+</body>
+</html>
