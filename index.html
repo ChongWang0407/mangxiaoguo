@@ -890,24 +890,16 @@ body{
   const SVG_VOL_ON = (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>`;
   const SVG_VOL_OFF = (sz) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#fff"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>`;
   let needsSoundGesture = false, justUnlockedAt = 0;
-  const soundPill = document.createElement('button');
-  soundPill.type = 'button';
-  soundPill.id = 'soundHint';
-  soundPill.textContent = '🔊 轻点任意处开启声音';
-  soundPill.style.cssText = 'position:absolute;left:50%;bottom:88px;transform:translateX(-50%);z-index:45;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(15,18,28,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:15px;font-weight:600;letter-spacing:.02em;cursor:pointer;display:none;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(0,0,0,.32)';
-  $('#vcard').appendChild(soundPill);
-  const showSoundHint = show => { soundPill.style.display = show ? 'inline-flex' : 'none'; };
   function syncMuteIcons(){
     const isMuted = vid.muted || vid.volume === 0;
     $('#btnMute').innerHTML = isMuted ? SVG_VOL_OFF(21) : SVG_VOL_ON(21);
     $('#miniMute').innerHTML = isMuted ? SVG_VOL_OFF(16) : SVG_VOL_ON(16);
-    if (!isMuted) { needsSoundGesture = false; showSoundHint(false); }
+    if (!isMuted) { needsSoundGesture = false; }
   }
   function unlockSound(){
     if (!needsSoundGesture) return;
     needsSoundGesture = false;
     justUnlockedAt = performance.now();
-    showSoundHint(false);
     vid.volume = vid.volume || 1;
     vid.muted = false;
     vid.play().catch(() => {});
@@ -916,8 +908,11 @@ body{
   function playWithAutoFallback(){
     if (document.hidden) return;
     vid.playsInline = true;
+    vid.defaultMuted = false;
+    vid.muted = false;
+    vid.volume = 1;
     vid.play().then(() => {
-      if (!vid.muted) { needsSoundGesture = false; showSoundHint(false); }
+      needsSoundGesture = false;
       syncPlayIcons();
       syncMuteIcons();
     }).catch(async err => {
@@ -927,7 +922,6 @@ body{
         syncMuteIcons();
         try {
           await vid.play();
-          showSoundHint(true);
           syncPlayIcons();
         } catch (_) {}
       }
@@ -935,7 +929,6 @@ body{
   }
   function toggleMute(){
     needsSoundGesture = false;
-    showSoundHint(false);
     vid.muted = !vid.muted;
     if (!vid.muted && vid.volume === 0) vid.volume = 1;
     syncMuteIcons();
@@ -943,7 +936,7 @@ body{
   vid.addEventListener('volumechange', syncMuteIcons);
   $('#btnMute').addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
   $('#miniMute').addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
-  ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+  ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown'].forEach(evt => {
     document.addEventListener(evt, e => {
       if (e.target && e.target.closest && e.target.closest('#btnMute, #miniMute')) return;
       if (needsSoundGesture) unlockSound();
