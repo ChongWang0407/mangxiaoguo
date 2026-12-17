@@ -1132,6 +1132,18 @@ body{
   vid.volume = 1;
   renderPresets();
   switchStage(1, true);
+  let _mgRetry = 0;
+  vid.addEventListener('error', () => {
+    const raw = (vid.getAttribute('src') || '').split('?')[0];
+    if (!raw || _mgRetry >= 3) return;
+    _mgRetry += 1;
+    setTimeout(() => {
+      vid.src = raw + '?r=' + Date.now();
+      vid.load();
+      playWithAutoFallback();
+    }, 800 * _mgRetry);
+  });
+  vid.addEventListener('playing', () => { _mgRetry = 0; });
   vid.addEventListener('canplay', () => { if (vid.paused) playWithAutoFallback(); }, { once: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && vid.paused && vid.currentTime === 0) playWithAutoFallback(); });
 })();
