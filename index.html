@@ -523,6 +523,112 @@ body{
 #loading{position:absolute;inset:0;z-index:4;display:flex;align-items:flex-end;justify-content:center;padding-bottom:34px;pointer-events:none;transition:opacity .35s}
 #loading span{font-size:12.5px;color:#fff;background:rgba(0,0,0,.52);padding:5px 14px;border-radius:999px}
 
+/* ---------- 专属封面大播放键（芒小果 · 伴看气泡液态玻璃） ---------- */
+#startCover{
+  position:absolute;inset:0;z-index:25;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(16,18,30,.18) 0%, rgba(14,16,28,.48) 100%),
+    linear-gradient(180deg, rgba(255,140,40,.08) 0%, rgba(18,16,32,.30) 100%);
+  cursor:pointer;
+  transition:opacity .42s cubic-bezier(.22,1,.36,1), filter .42s ease, visibility .42s ease;
+}
+#startCover.is-hidden{
+  opacity:0;filter:blur(8px);visibility:hidden;pointer-events:none;
+}
+.mxg-play-card{
+  position:relative;
+  display:inline-flex;align-items:center;gap:18px;
+  padding:14px 28px 14px 16px;
+  border-radius:30px 30px 30px 10px;
+  background:rgba(20,22,34,.66);
+  backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  border:1.5px solid rgba(255,214,170,.38);
+  box-shadow:
+    0 18px 46px rgba(10,10,20,.42),
+    0 0 0 1px rgba(155,140,255,.22),
+    inset 0 1px 0 rgba(255,255,255,.28);
+  color:#fff;text-align:left;cursor:pointer;
+  transition:transform .28s cubic-bezier(.22,1,.36,1), box-shadow .28s ease, border-color .28s ease, background-color .28s ease;
+}
+.mxg-play-card::before{
+  content:"";position:absolute;inset:-2px;z-index:-1;
+  border-radius:32px 32px 32px 12px;
+  background:linear-gradient(135deg, rgba(255,176,66,.55), rgba(255,106,0,.35) 50%, rgba(155,140,255,.5));
+  opacity:.55;filter:blur(10px);
+  transition:opacity .28s ease;
+}
+#startCover:hover .mxg-play-card{
+  transform:translateY(-4px) scale(1.03);
+  background:rgba(24,26,40,.76);
+  border-color:rgba(255,198,128,.68);
+  box-shadow:0 24px 56px rgba(10,10,20,.5), 0 0 0 1px rgba(180,165,255,.35), inset 0 1px 0 rgba(255,255,255,.36);
+}
+#startCover:hover .mxg-play-card::before{opacity:.9}
+#startCover:active .mxg-play-card{
+  transform:translateY(0) scale(.96);
+  transition-duration:.1s;
+}
+#startCover.is-hidden .mxg-play-card{
+  transform:scale(1.09);
+}
+.mxg-play-orb{
+  position:relative;flex-shrink:0;
+  width:64px;height:64px;border-radius:21px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#ffc45a 0%,#ff7f16 56%,#ff5500 100%);
+  box-shadow:0 10px 24px rgba(255,106,0,.46), inset 0 2px 3px rgba(255,255,255,.55);
+}
+.mxg-play-orb::after{
+  content:"";position:absolute;inset:-6px;border-radius:26px;
+  border:2px solid rgba(255,168,68,.55);
+  animation:mxgOrbPulse 2.1s cubic-bezier(.16,.84,.44,1) infinite;
+}
+.mxg-play-orb svg{
+  width:28px;height:28px;margin-left:3px;
+  filter:drop-shadow(0 2px 4px rgba(160,48,0,.35));
+  transition:transform .24s cubic-bezier(.22,1,.36,1);
+}
+#startCover:hover .mxg-play-orb svg{transform:scale(1.1) translateX(1px)}
+.mxg-play-meta{display:flex;flex-direction:column;gap:5px}
+.mxg-play-title{
+  display:flex;align-items:center;gap:7px;
+  font-size:23px;font-weight:800;letter-spacing:.6px;line-height:1.15;
+  color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.28);
+}
+.mxg-play-star{
+  width:17px;height:17px;color:#ffd166;flex-shrink:0;
+  animation:mxgStarTwinkle 2.2s ease-in-out infinite;
+}
+.mxg-play-sub{
+  display:flex;align-items:center;gap:8px;
+  font-size:13.5px;font-weight:500;letter-spacing:.3px;
+  color:rgba(255,238,218,.9);
+}
+.mxg-eq{display:inline-flex;align-items:flex-end;gap:2.5px;height:12px}
+.mxg-eq i{
+  display:block;width:2.5px;border-radius:2px;
+  background:linear-gradient(180deg,#ffe08a,#ff8822);
+  animation:mxgEq 1s ease-in-out infinite;
+}
+.mxg-eq i:nth-child(1){height:5px;animation-delay:0s}
+.mxg-eq i:nth-child(2){height:11px;animation-delay:.22s}
+.mxg-eq i:nth-child(3){height:7px;animation-delay:.44s}
+@keyframes mxgOrbPulse{
+  0%{opacity:.72;transform:scale(.96)}
+  75%{opacity:0;transform:scale(1.24)}
+  100%{opacity:0;transform:scale(1.24)}
+}
+@keyframes mxgStarTwinkle{
+  0%,100%{transform:scale(1) rotate(0deg);opacity:.9}
+  50%{transform:scale(1.18) rotate(16deg);opacity:1}
+}
+@keyframes mxgEq{
+  0%,100%{transform:scaleY(.45)}
+  50%{transform:scaleY(1.05)}
+}
+
 @media (max-width: 1120px) {
   html,body { height: auto; overflow-y: auto; }
   .workspace { justify-content: flex-start; padding: 18px 16px 32px; }
@@ -665,6 +771,22 @@ body{
         </div>
 
         <div id="loading" style="opacity:0"><span>视频加载中…</span></div>
+        <div id="startCover" role="button" tabindex="0" aria-label="开启芒小果伴看演示（含原声）">
+          <button class="mxg-play-card" type="button" tabindex="-1">
+            <span class="mxg-play-orb" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none"><path d="M9.6 6.4C8.1 5.5 6.2 6.6 6.2 8.3v11.4c0 1.7 1.9 2.8 3.4 1.9l9.9-5.7c1.5-.9 1.5-3 0-3.8L9.6 6.4Z" fill="#fff"/></svg>
+            </span>
+            <span class="mxg-play-meta">
+              <span class="mxg-play-title">开启伴看演示
+                <svg class="mxg-play-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 7.1L21 12l-6.8 2.9L12 22l-2.2-7.1L3 12l6.8-2.9L12 2z"/></svg>
+              </span>
+              <span class="mxg-play-sub">
+                <span class="mxg-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                含原声 · 点击立即体验
+              </span>
+            </span>
+          </button>
+        </div>
 
         <!-- 全屏真机播放器控制层 -->
         <div id="ctl" class="show">
@@ -1123,15 +1245,49 @@ body{
     resetChat();
   }
 
+  const startCover = $('#startCover');
+  let coverDismissed = false;
+  function dismissCoverAndPlay(shouldPlay){
+    if (!coverDismissed) {
+      coverDismissed = true;
+      if (startCover) startCover.classList.add('is-hidden');
+    }
+    if (shouldPlay) {
+      needsSoundGesture = false;
+      vid.defaultMuted = false;
+      vid.muted = false;
+      vid.volume = 1;
+      syncMuteIcons();
+      vid.play().then(() => {
+        syncPlayIcons();
+        syncMuteIcons();
+      }).catch(() => playWithAutoFallback());
+    }
+  }
+  if (startCover) {
+    startCover.addEventListener('click', e => {
+      e.stopPropagation();
+      dismissCoverAndPlay(true);
+    });
+    startCover.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        dismissCoverAndPlay(true);
+      }
+    });
+  }
   $$('.st-card').forEach(card => {
-    card.addEventListener('click', () => switchStage(card.dataset.stage, true));
+    card.addEventListener('click', () => {
+      dismissCoverAndPlay(false);
+      switchStage(card.dataset.stage, true);
+    });
   });
 
   vid.defaultMuted = false;
   vid.muted = false;
   vid.volume = 1;
   renderPresets();
-  switchStage(1, true);
+  switchStage(1, false);
   let _mgRetry = 0;
   vid.addEventListener('error', () => {
     const raw = (vid.getAttribute('src') || '').split('?')[0];
@@ -1140,12 +1296,10 @@ body{
     setTimeout(() => {
       vid.src = raw + '?r=' + Date.now();
       vid.load();
-      playWithAutoFallback();
+      if (coverDismissed) playWithAutoFallback();
     }, 800 * _mgRetry);
   });
-  vid.addEventListener('playing', () => { _mgRetry = 0; });
-  vid.addEventListener('canplay', () => { if (vid.paused) playWithAutoFallback(); }, { once: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && vid.paused && vid.currentTime === 0) playWithAutoFallback(); });
+  vid.addEventListener('playing', () => { _mgRetry = 0; if (!coverDismissed) dismissCoverAndPlay(false); });
 })();
 </script>
 </body>
