@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>芒小果伴看</title>
+<link rel="icon" type="image/png" href="./favicon.png">
 <style>
 @font-face{font-family:"TitleLatin";src:url(media/asset-01.woff2) format("woff2");font-weight:800;}
 @font-face{font-family:"TitleCN";src:url(media/asset-02.woff2) format("woff2");font-weight:900;}
@@ -329,8 +330,10 @@ body{
 #mxgEntryWrap{
   position:absolute;right:24px;top:234px;z-index:15;
   display:flex;flex-direction:column;align-items:center;gap:14px;
-  transition:opacity .28s ease,transform .35s cubic-bezier(.32,.72,0,1);
+  transition:opacity .36s ease,transform .48s cubic-bezier(.22,1.28,.36,1);
 }
+#mxgEntryWrap.is-precover{opacity:0;pointer-events:none;transform:translateX(28px) scale(.86)}
+#mxgEntryWrap.is-precover .gd-tip,#mxgEntryWrap.is-precover .mxg-orb-btn::before,#mxgEntryWrap.is-precover .mxg-orb-btn::after{animation-play-state:paused}
 #stage.mxg-open #mxgEntryWrap{opacity:0;pointer-events:none;transform:translateX(24px) scale(.85)}
 
 .mxg-orb-btn{
@@ -820,7 +823,7 @@ body{
         </div>
 
         <!-- 右侧常驻芒小果悬浮入口 -->
-        <div id="mxgEntryWrap">
+        <div id="mxgEntryWrap" class="is-precover">
           <div class="gd-tip" id="gdTip">👉 点我呼出芒小果</div>
           <div class="mxg-orb-btn pulse" id="btnOpenMxg" title="点击打开芒小果伴看">
             <img src="media/asset-06.png" alt="芒小果">
@@ -1251,6 +1254,8 @@ body{
     if (!coverDismissed) {
       coverDismissed = true;
       if (startCover) startCover.classList.add('is-hidden');
+      const entryWrap = $('#mxgEntryWrap');
+      if (entryWrap) setTimeout(() => entryWrap.classList.remove('is-precover'), 320);
     }
     if (shouldPlay) {
       needsSoundGesture = false;
